@@ -12,6 +12,7 @@ import {
   LessonProgressStatus,
   QuestionType,
   TeamMemberRole,
+  RefundStatus,
 } from "../app/db/schema";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -2738,6 +2739,45 @@ This course is still in draft while the cluster examples are rewritten against t
 
   // ─── Summary ───
 
+  // ─── Refund Requests ───
+  // A few recent individual Purchases get a Pending Refund Request, so the
+  // admin Refund Requests page has something to decide.
+  const refundReasons = [
+    "The course is more advanced than I expected from the description.",
+    "I bought the wrong course by mistake — I meant to get the beginner one.",
+    "The videos do not play well on my connection, so I cannot follow along.",
+  ];
+  const refundablePurchases = db
+    .select({ id: schema.purchases.id, createdAt: schema.purchases.createdAt })
+    .from(schema.purchases)
+    .where(
+      // Only a Student's latest Purchase of a course can be refunded, and a
+      // team Purchase is not refunded this way.
+      sql`${schema.purchases.createdAt} >= ${daysAgo(14)}
+        and ${schema.purchases.id} not in (select ${schema.coupons.purchaseId} from ${schema.coupons})
+        and not exists (
+          select 1 from purchases later
+          where later.user_id = ${schema.purchases.userId}
+            and later.course_id = ${schema.purchases.courseId}
+            and later.created_at > ${schema.purchases.createdAt}
+        )`
+    )
+    .orderBy(schema.purchases.createdAt)
+    .limit(refundReasons.length)
+    .all();
+
+  refundablePurchases.forEach((purchase, i) => {
+    const dayAfterPurchase = Date.parse(purchase.createdAt) + 86_400_000;
+    db.insert(schema.refunds)
+      .values({
+        purchaseId: purchase.id,
+        status: RefundStatus.Pending,
+        reason: refundReasons[i],
+        requestedAt: new Date(Math.min(dayAfterPurchase, Date.now())).toISOString(),
+      })
+      .run();
+  });
+
   const sevenDaysAgo = daysAgo(7);
   const oldestPurchase =
     db
@@ -2776,6 +2816,9 @@ This course is still in draft while the cluster examples are rewritten against t
   );
   console.log(
     `  Teams: ${countRows(schema.teams)}, coupons: ${countRows(schema.coupons)} (${countRows(schema.coupons, isNotNull(schema.coupons.redeemedByUserId))} redeemed)`
+  );
+  console.log(
+    `  Refund Requests: ${countRows(schema.refunds)} (${countRows(schema.refunds, eq(schema.refunds.status, RefundStatus.Pending))} pending)`
   );
 }
 
