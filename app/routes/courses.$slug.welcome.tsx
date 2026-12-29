@@ -1,13 +1,13 @@
 import { Link, redirect } from "react-router";
 import type { Route } from "./+types/courses.$slug.welcome";
 import { db } from "~/db";
+import { isActivelyEnrolled } from "~/lib/enrollment.server";
 import {
   courses,
   categories,
   users,
   modules,
   lessons,
-  enrollments,
 } from "~/db/schema";
 import { eq, and, or } from "drizzle-orm";
 import { getCurrentUserId } from "~/lib/session";
@@ -77,17 +77,6 @@ function getCourseWithDetails(id: number) {
   };
 }
 
-function isUserEnrolled(userId: number, courseId: number) {
-  const enrollment = db
-    .select()
-    .from(enrollments)
-    .where(
-      and(eq(enrollments.userId, userId), eq(enrollments.courseId, courseId))
-    )
-    .get();
-  return !!enrollment;
-}
-
 export function meta({ loaderData }: Route.MetaArgs) {
   const title = loaderData?.course?.title ?? "Welcome";
   return [
@@ -109,7 +98,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
     throw redirect(`/courses/${slug}`);
   }
 
-  if (!isUserEnrolled(currentUserId, course.id)) {
+  if (!isActivelyEnrolled(currentUserId, course.id)) {
     throw redirect(`/courses/${slug}`);
   }
 
