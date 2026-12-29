@@ -1,6 +1,6 @@
 # Cadence
 
-Cadence sells video courses to students. This glossary fixes the language used in the product, in emails and in code.
+Cadence sells video courses to Students.
 
 ## Language
 
@@ -11,8 +11,13 @@ A person who buys and takes courses.
 _Avoid_: Learner, user, customer
 
 **Admin**:
-A Cadence staff member who runs the platform, including deciding Refund Requests.
-_Avoid_: Our team, us, someone
+A Cadence staff member who runs the platform.
+
+### Learning
+
+**Progress**:
+The lessons a Student completed and the time they watched in a course. It belongs to the Student and the course, not to a Purchase.
+_Avoid_: Completion (when you mean both measures)
 
 ### Purchases and refunds
 
@@ -21,23 +26,14 @@ A Student's payment for one course, which gives them access to it.
 _Avoid_: Order, transaction
 
 **Refund Request**:
-A Student's ask to get their money back for a Purchase, with the reason in their own words. An Admin reviews it and approves or declines it.
-_Avoid_: Reversal, Cancellation, Chargeback, refund (when you mean the ask)
-
-**Pending**:
-The state of a Refund Request that an Admin has not decided yet. A Purchase has at most one Pending Refund Request.
-_Avoid_: Requested, Open, waiting on us
-
-**Approved**:
-The state of a Refund Request an Admin accepted. Approving it creates a Refund.
-
-**Declined**:
-The state of a Refund Request an Admin turned down. No money is returned and the Purchase stays as it was.
+A Student's ask, with a reason, to get their money back for a Purchase. An Admin decides it.
+_States_: Pending (not yet decided), Approved, Declined.
+_Avoid_: Reversal, Cancellation, Chargeback, Requested, Open
 
 **Refund**:
-The money returned to a Student for an approved Refund Request. It is always the full amount the Student paid for the Purchase, never the course's list price.
+The money returned to a Student for an Approved Refund Request.
 _Avoid_: Reversal, Chargeback
 
 **Refunded Purchase**:
-A Purchase whose Refund Request was approved. The Student no longer has access to the course.
+A Purchase whose Refund Request was Approved.
 _Avoid_: Cancelled purchase, reversed purchase
