@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { Route } from "./+types/courses.$slug.purchase";
 import { getCurrentUserId } from "~/lib/session";
 import { db } from "~/db";
+import { isActivelyEnrolled } from "~/lib/enrollment.server";
 import {
   courses,
   categories,
@@ -126,10 +127,6 @@ function findEnrollment(userId: number, courseId: number) {
       and(eq(enrollments.userId, userId), eq(enrollments.courseId, courseId))
     )
     .get();
-}
-
-function isUserEnrolled(userId: number, courseId: number) {
-  return !!findEnrollment(userId, courseId);
 }
 
 function getEnrollmentCountForCourse(courseId: number) {
@@ -296,7 +293,7 @@ export async function loader({ params, request, url }: Route.LoaderArgs) {
 
   const mode = url.searchParams.get("mode");
 
-  const enrolled = isUserEnrolled(currentUserId, course.id);
+  const enrolled = isActivelyEnrolled(currentUserId, course.id);
 
   if (enrolled && mode !== "team") {
     throw redirect(`/courses/${slug}?already_enrolled=1`);
@@ -364,11 +361,15 @@ export async function action({ params, request }: Route.ActionArgs) {
     : course.price;
 
   if (parsed.data.intent === "confirm-purchase") {
-    if (isUserEnrolled(currentUserId, course.id)) {
+    if (isActivelyEnrolled(currentUserId, course.id)) {
       throw redirect(`/courses/${slug}`);
     }
     createPurchase(currentUserId, course.id, pppPrice, country);
-    enrollUser(currentUserId, course.id, false, false);
+    // A Student buying back a Refunded Purchase keeps their old enrollment;
+    // the new Purchase is what restores their access.
+    if (!findEnrollment(currentUserId, course.id)) {
+      enrollUser(currentUserId, course.id, false, false);
+    }
     throw redirect(`/courses/${slug}/welcome`);
   }
 

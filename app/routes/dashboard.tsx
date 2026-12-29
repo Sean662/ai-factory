@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import type { Route } from "./+types/dashboard";
 import { db } from "~/db";
+import { hasRefundedPurchase } from "~/lib/enrollment.server";
 import {
   enrollments,
   courses,
@@ -33,7 +34,8 @@ function getUserEnrolledCourses(userId: number) {
     .from(enrollments)
     .innerJoin(courses, eq(enrollments.courseId, courses.id))
     .where(eq(enrollments.userId, userId))
-    .all();
+    .all()
+    .filter((row) => !hasRefundedPurchase(userId, row.courseId));
 }
 
 function getCourseLessonIds(courseId: number): number[] {
