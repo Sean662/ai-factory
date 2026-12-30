@@ -11,6 +11,7 @@ import {
 } from "~/components/comment-thread";
 import { MIN_COMMENT_LENGTH, MAX_COMMENT_LENGTH } from "~/lib/comments";
 import { db } from "~/db";
+import { isQuizPassed } from "~/lib/quiz";
 import {
   categories,
   comments,
@@ -596,7 +597,7 @@ function computeResult(userId: any, quizId: any, selectedAnswers: any): any {
     }
 
     const scoreValue = total > 0 ? correct / total : 0;
-    const passed = scoreValue > 0.7;
+    const passed = isQuizPassed(scoreValue, quiz.passingScore);
     const grade = calculateGrade(scoreValue);
 
     const attempt = db
