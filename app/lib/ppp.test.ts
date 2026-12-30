@@ -5,6 +5,7 @@ import {
   calculatePppPrice,
   getCountryTierInfo,
   checkPppAccess,
+  isSeatClaimBlocked,
 } from "./ppp";
 
 describe("PPP Config", () => {
@@ -209,6 +210,33 @@ describe("PPP Config", () => {
         blockedCountry: "US",
         purchaseCountry: "IN",
       });
+    });
+  });
+
+  // ─── Claiming a Seat ───
+
+  describe("isSeatClaimBlocked", () => {
+    const pppCourse = { price: 10000, pppEnabled: true };
+
+    it("lets a Student in another country Claim a Seat from a full-price Team Purchase", () => {
+      expect(isSeatClaimBlocked(pppCourse, "US", "PL")).toBe(false);
+    });
+
+    it("blocks a Claim from another country when the Team Purchase was at a PPP Price", () => {
+      expect(isSeatClaimBlocked(pppCourse, "IN", "US")).toBe(true);
+    });
+
+    it("lets a Student in the same country Claim a Seat bought at a PPP Price", () => {
+      expect(isSeatClaimBlocked(pppCourse, "IN", "IN")).toBe(false);
+    });
+
+    it("never blocks a free Course or a Course with PPP turned off", () => {
+      expect(isSeatClaimBlocked({ price: 0, pppEnabled: true }, "IN", "US")).toBe(false);
+      expect(isSeatClaimBlocked({ price: 10000, pppEnabled: false }, "IN", "US")).toBe(false);
+    });
+
+    it("does not block when no country was recorded for the Team Purchase", () => {
+      expect(isSeatClaimBlocked(pppCourse, null, "US")).toBe(false);
     });
   });
 });

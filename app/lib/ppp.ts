@@ -76,6 +76,23 @@ export function checkPppAccess(
 }
 
 /**
+ * Whether a Student is refused a Seat because of where they are. Same rule as
+ * a PPP Block: only a Team Purchase made at a PPP Price is tied to its country.
+ */
+export function isSeatClaimBlocked(
+  course: { price: number; pppEnabled: boolean },
+  purchaseCountry: string | null,
+  claimantCountry: string | null
+): boolean {
+  return checkPppAccess(
+    course.price,
+    course.pppEnabled,
+    purchaseCountry,
+    claimantCountry
+  ).blocked;
+}
+
+/**
  * A country code as a name, falling back to the code itself.
  *
  * A purchase can carry a code this list has never heard of — the code is
