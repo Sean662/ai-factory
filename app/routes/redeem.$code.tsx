@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { Route } from "./+types/redeem.$code";
 import { getCurrentUserId } from "~/lib/session";
 import { resolveCountry } from "~/lib/country.server";
+import { isSeatClaimBlocked } from "~/lib/ppp";
 import { parseParams, parseFormData } from "~/lib/validation";
 import { Card, CardContent } from "~/components/ui/card";
 import { Button } from "~/components/ui/button";
@@ -41,7 +42,7 @@ type RedeemResult =
 function redeemCoupon(
   code: string,
   userId: number,
-  userCountry: string
+  userCountry: string | null
 ): RedeemResult {
   const coupon = getCouponByCode(code);
   if (!coupon) {
@@ -73,11 +74,15 @@ function redeemCoupon(
     .where(eq(purchases.id, coupon.purchaseId))
     .get();
 
-  if (purchase?.country && purchase.country !== userCountry) {
+  const course = getCourseById(coupon.courseId);
+  if (
+    course &&
+    isSeatClaimBlocked(course, purchase?.country ?? null, userCountry)
+  ) {
     return {
       ok: false,
       error:
-        "This coupon can only be redeemed from the same country as the purchaser",
+        "This Seat was bought at a PPP price, so it can only be claimed from the buyer's country.",
     };
   }
 
@@ -146,9 +151,11 @@ export async function loader({ params, request }: Route.LoaderArgs) {
       .from(purchases)
       .where(eq(purchases.id, coupon.purchaseId))
       .get();
-    if (purchase?.country && purchase.country !== (userCountry ?? "")) {
-      countryMismatch = true;
-    }
+    countryMismatch = isSeatClaimBlocked(
+      course,
+      purchase?.country ?? null,
+      userCountry
+    );
   }
 
   return {
@@ -176,7 +183,7 @@ export async function action({ params, request }: Route.ActionArgs) {
   }
 
   const userCountry = await resolveCountry(request);
-  const result = redeemCoupon(code, currentUserId, userCountry ?? "");
+  const result = redeemCoupon(code, currentUserId, userCountry);
 
   if (!result.ok) {
     return data({ error: result.error }, { status: 400 });
@@ -267,9 +274,9 @@ export default function Redeem({
                 <span className="font-medium">Region restriction</span>
               </div>
               <p className="mt-2 text-sm text-muted-foreground">
-                This coupon can only be redeemed from the same country as the
-                person who purchased it. Your location doesn&apos;t match the
-                purchaser&apos;s country.
+                This Seat was bought at a PPP price, so it can only be claimed
+                from the same country as the person who bought it. Your
+                location doesn&apos;t match theirs.
               </p>
             </div>
           ) : (
